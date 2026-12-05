@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Birthday wishes</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💐</text></svg>">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html,
+        body {
+            width: 100vw;
+            height: 100vh;
+            background-color: #020817;
+            overflow: hidden;
+            font-family: Georgia, "Palatino Linotype", Palatino, Garamond, "Book Antiqua", "Times New Roman", serif;
+            color: #f6edd9;
+        }
+
+        /* Full-viewport desktop & mobile midnight sky background */
+        canvas#desktop-bg {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Centered transparent stage wrapper with zero borders or frames */
+        #stage-wrap {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        canvas#stage {
+            display: block;
+            background: transparent;
+            border: none;
+            outline: none;
+            box-shadow: none;
+            border-radius: 0;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        /* Subtle floating HUD controls */
+        #hud-controls {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        #hud-controls > .hud-btn:not(#background-music-btn) {
+            display: none;
+        }
+
+        .hud-btn {
+            background: rgba(10, 17, 48, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(236, 208, 140, 0.32);
+            color: #ecd08c;
+            padding: 9px 14px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 13px;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .hud-btn:hover {
+            background: rgba(22, 35, 88, 0.88);
+            border-color: rgba(255, 236, 178, 0.72);
+            transform: translateY(-1px);
+        }
+
+        .hud-btn:active {
+            transform: translateY(0);
+        }
+
+        .hud-btn.active {
+            background: rgba(214, 178, 96, 0.24);
+            border-color: #f5dea0;
+            color: #fff6d6;
+            box-shadow: 0 0 16px rgba(236, 208, 140, 0.35);
+        }
+
+        .hud-btn svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        #mic-meter {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ecd08c;
+            opacity: 0.45;
+            transition: transform 0.08s ease, opacity 0.08s ease;
+        }
+
+        #mic-btn.active #mic-meter {
+            opacity: 1;
+            background: #7ef29d;
+        }
+
+        /* Inline modal for personalizing recipient name */
+        #name-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 5, 15, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 40;
+            padding: 16px;
+        }
+
+        #name-modal.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: linear-gradient(160deg, rgba(16, 26, 70, 0.96), rgba(7, 11, 34, 0.98));
+            border: 1px solid rgba(236, 208, 140, 0.45);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+            text-align: center;
+        }
+
+        .modal-card h3 {
+            color: #f5dea0;
+            font-size: 19px;
+            font-weight: normal;
+            letter-spacing: 0.06em;
+            margin-bottom: 8px;
+        }
+
+        .modal-card p {
+            color: rgba(246, 237, 217, 0.75);
+            font-size: 13px;
+            font-style: italic;
+            margin-bottom: 16px;
+        }
+
+        .modal-card input {
+            width: 100%;
+            background: rgba(5, 8, 26, 0.85);
+            border: 1px solid rgba(236, 208, 140, 0.45);
+            border-radius: 999px;
+            padding: 11px 16px;
+            color: #fff6d6;
+            font-family: inherit;
+            font-size: 15px;
+            text-align: center;
+            letter-spacing: 0.08em;
+            outline: none;
+            margin-bottom: 16px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .modal-card input:focus {
+            border-color: #f5dea0;
+            box-shadow: 0 0 12px rgba(236, 208, 140, 0.3);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(13, 21, 60, 0.92);
+            border: 1px solid rgba(236, 208, 140, 0.45);
+            color: #f6edd9;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            letter-spacing: 0.04em;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 30;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 600px) {
+            html,
+            body {
+                height: 100vh;
+                height: 100dvh;
+            }
+
+            #stage-wrap {
+                padding:
+                    env(safe-area-inset-top, 0px)
+                    env(safe-area-inset-right, 0px)
+                    env(safe-area-inset-bottom, 0px)
+                    env(safe-area-inset-left, 0px);
+            }
+
+            canvas#stage {
+                max-width: 100vw;
+                max-height: 100vh;
+                max-height: 100dvh;
+            }
+
+            #hud-controls {
+                top: calc(8px + env(safe-area-inset-top, 0px));
+                right: calc(8px + env(safe-area-inset-right, 0px));
+                gap: 6px;
+            }
+
+            .hud-btn {
+                min-width: 44px;
+                min-height: 44px;
+                justify-content: center;
+                padding: 7px 11px;
+                font-size: 12px;
+            }
+
+            #toast {
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                max-width: calc(100vw - 24px);
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            #hud-controls {
+                top: calc(6px + env(safe-area-inset-top, 0px));
+                right: calc(6px + env(safe-area-inset-right, 0px));
+            }
+
+            .hud-btn {
+                min-width: 42px;
+                min-height: 42px;
+                padding: 6px 9px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Full-viewport desktop & mobile ambient night sky -->
+    <canvas id="desktop-bg"></canvas>
+    <audio id="background-music" src="" loop preload="none"></audio>
+
+    <!-- Subtle top-right controls -->
+    <div id="hud-controls">
+        <button id="background-music-btn" class="hud-btn" type="button" aria-label="Play background music" aria-pressed="false" title="Toggle background music">
+            <svg viewBox="0 0 24 24">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+            </svg>
+            <span>Music</span>
+        </button>
+        <button id="name-btn" class="hud-btn" title="Personalize Birthday Name">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            <span>Name</span>
+        </button>
+        <button id="mic-btn" class="hud-btn" title="Blow into your microphone to extinguish the candles">
+            <span id="mic-meter"></span>
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+            <span id="mic-label">Mic Blow</span>
+        </button>
+        <button id="sound-btn" class="hud-btn active" title="Toggle synthesized chimes & wind audio">
+            <svg id="sound-icon-on" viewBox="0 0 24 24">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="sound-icon-off" viewBox="0 0 24 24" style="display:none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+        </button>
+        <button id="restart-btn" class="hud-btn" title="Restart Experience (R)">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Responsive stage that preserves its design ratio on mobile and desktop -->
+    <div id="stage-wrap">
+        <canvas id="stage" width="800" height="1200"></canvas>
+    </div>
+
+    <!-- Personalize Name Modal -->
+    <div id="name-modal">
+        <div class="modal-card">
+            <h3>Personalize the Wish</h3>
+            <p>Enter a name to display beneath Happy Birthday</p>
+            <input id="name-input" type="text" maxlength="24" placeholder="e.g. ALEX" />
+            <div class="modal-actions">
+                <button id="name-cancel" class="hud-btn" type="button">Cancel</button>
+                <button id="name-save" class="hud-btn active" type="button">Save Name</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        (() => {
+            "use strict";
+
+            // ----------------------------------------------------------------------------------
+            // Constants & Palette
+            // ----------------------------------------------------------------------------------
+            const BASE_W = 800;
+            let W = BASE_W;
+            const H = 1200;
+
+            const IVORY = [246, 237, 217];
+            const CHAMPAGNE = [236, 208, 140];
+
+            const CW = 560;
+            const CH = 520;
+            const CAKE_Y = 330;  // final screen y of cake surface
+            const CAKE_SCALE = 1.2;
+            const N_CANDLES = 9;
+
+            function cakeSceneX(x) {
+                return W / 2 + (x - 280) * CAKE_SCALE;
+            }
+
+            function cakeSceneY(y, offset = 0) {
+                return CAKE_Y + offset + y * CAKE_SCALE;
+            }
+
+            // Celebration redirect configuration (4.0 seconds after entering celebration)
+            const NEXT_HTML_FILE = "sneha.html";
+            const CELEBRATION_REDIRECT_DELAY = 10.0;
+
+            const SPARK_COLORS = {
+                gold: [255, 208, 110],
+                white: [255, 244, 225],
+                rose: [255, 170, 150],
+                blue: [170, 205, 255],
+                amber: [255, 150, 60],
+                champ: [245, 222, 160],
+            };
+            const COL_NAMES = Object.keys(SPARK_COLORS);
+
+            // URL ?name= and optional ?next= query parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            let recipientName = (urlParams.get("name") || "Sneha Latha Reddy 💖").trim().slice(0, 24).toUpperCase();
+            const customNextParam = (urlParams.get("next") || "").trim();
+
+            function resolveNextUrl() {
+                const rawTarget = customNextParam || NEXT_HTML_FILE;
+                // Preserve existing query params (such as ?name=...) when target has no query string
+                if (!rawTarget.includes("?") && window.location.search) {
+                    return `${rawTarget}${window.location.search}`;
+                }
+                return rawTarget;
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Math, Color & Random Helpers
+            // ----------------------------------------------------------------------------------
+            const clamp = (v, a = 0.0, b = 1.0) => (v < a ? a : v > b ? b : v);
+            const lerp = (a, b, t) => a + (b - a) * t;
+            const smooth = (t) => {
+                t = clamp(t);
+                return t * t * (3 - 2 * t);
+            };
+            const easeOutCubic = (t) => {
+                t = clamp(t);
+                return 1 - Math.pow(1 - t, 3);
+            };
+            const easeOutBack = (t, s = 1.6) => {
+                t = clamp(t) - 1.0;
+                return 1 + t * t * ((s + 1) * t + s);
+            };
+            const approach = (cur, target, rate, dt) => cur + (target - cur) * (1.0 - Math.exp(-rate * dt));
+
+            function scaleCol(c, k) {
+                return [
+                    Math.round(clamp(c[0] * k, 0, 255)),
+                    Math.round(clamp(c[1] * k, 0, 255)),
+                    Math.round(clamp(c[2] * k, 0, 255)),
+                ];
+            }
+
+            const rgbStr = (c, a = 1) =>
+                a === 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+            /** Cylinder shading across nx in [-1, 1] (light from upper left). */
+            function shade(nx) {
+                let s = 0.60 + 0.40 * Math.sqrt(Math.max(0.0, 1 - nx * nx)) - 0.12 * nx;
+                s += 0.16 * Math.exp(-Math.pow((nx + 0.5) / 0.13, 2));
+                return clamp(s, 0.25, 1.25);
+            }
+
+            function mulberry32(seed) {
+                let a = seed >>> 0;
+                return function () {
+                    a |= 0;
+                    a = (a + 0x6d2b79f5) | 0;
+                    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            const randRange = (lo, hi) => lo + Math.random() * (hi - lo);
+            const randInt = (lo, hi) => Math.floor(lo + Math.random() * (hi - lo));
+            const randChoice = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            function randNormal(mean = 0, std = 1) {
+                let u = 0, v = 0;
+                while (u === 0) u = Math.random();
+                while (v === 0) v = Math.random();
+                return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            }
+            function randPoisson(lambda) {
+                if (lambda <= 0) return 0;
+                const L = Math.exp(-lambda);
+                let k = 0, p = 1;
+                do {
+                    k++;
+                    p *= Math.random();
+                } while (p > L);
+                return k - 1;
+            }
+
+            const toastEl = document.getElementById("toast");
+            let toastTimer = null;
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Full-Viewport Desktop & Mobile Midnight Sky Background (#desktop-bg)
+            // ----------------------------------------------------------------------------------
+            class DesktopAmbientSky {
+                constructor(bgCanvas) {
+                    this.canvas = bgCanvas;
+                    this.ctx = bgCanvas.getContext("2d");
+                    this.vw = window.innerWidth;
+                    this.vh = window.innerHeight;
+                    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                    const rnd = mulberry32(42);
+                    // Twinkling starfield across full viewport
+                    this.stars = Array.from({ length: 240 }, () => ({
+                        nx: rnd(),
+                        ny: rnd() * 0.88,
+                        r: 0.6 + Math.pow(rnd(), 2.2) * 1.6,
+                        baseA: 0.22 + rnd() * 0.68,
+                        twinkleSpd: 0.8 + rnd() * 2.4,
+                        phase: rnd() * Math.PI * 2,
+                        tint: rnd() < 0.34 ? [255, 187, 220] : rnd() < 0.5 ? [208, 171, 255] : [255, 242, 250],
+                    }));
+
+                    // Soft ambient bokeh orbs floating gently in the outer wings
+                    this.bokeh = Array.from({ length: 22 }, (_, idx) => ({
+                        nx: idx % 2 === 0 ? 0.03 + rnd() * 0.28 : 0.69 + rnd() * 0.28,
+                        ny: 0.08 + rnd() * 0.84,
+                        rad: 36 + rnd() * 90,
+                        alpha: 0.018 + rnd() * 0.032,
+                        driftX: (rnd() - 0.5) * 0.008,
+                        driftY: -0.004 - rnd() * 0.008,
+                        phase: rnd() * Math.PI * 2,
+                        pink: rnd() < 0.68,
+                    }));
+
+                    // Subtle outer sky constellations (left & right wings on wide screens)
+                    this.constellations = [
+                        [
+                            [0.08, 0.20],
+                            [0.13, 0.16],
+                            [0.18, 0.21],
+                            [0.15, 0.28],
+                            [0.09, 0.27],
+                        ],
+                        [
+                            [0.06, 0.64],
+                            [0.11, 0.59],
+                            [0.16, 0.63],
+                            [0.12, 0.71],
+                        ],
+                        [
+                            [0.84, 0.18],
+                            [0.89, 0.24],
+                            [0.94, 0.20],
+                            [0.88, 0.32],
+                            [0.83, 0.27],
+                        ],
+                        [
+                            [0.85, 0.66],
+                            [0.91, 0.61],
+                            [0.95, 0.68],
+                            [0.89, 0.74],
+                        ],
+                    ];
+
+                    // Full-viewport drifting golden dust motes
+                    this.motes = Array.from({ length: 85 }, () => ({
+                        nx: rnd(),
+                        ny: rnd(),
+                        vx: (rnd() - 0.5) * 0.006,
+                        vy: -0.006 - rnd() * 0.012,
+                        sz: 1.0 + rnd() * 1.8,
+                        phase: rnd() * Math.PI * 2,
+                        spd: 1.0 + rnd() * 2.0,
+                    }));
+
+                    this.loveSymbols = Array.from({ length: 42 }, () => ({
+                        nx: rnd(),
+                        ny: rnd(),
+                        size: 12 + rnd() * 20,
+                        speed: 0.008 + rnd() * 0.018,
+                        drift: (rnd() - 0.5) * 0.012,
+                        phase: rnd() * Math.PI * 2,
+                        alpha: 0.09 + rnd() * 0.13,
+                        symbol: rnd() < 0.68 ? "♥" : "♡",
+                        color: rnd() < 0.55 ? "#ff9fc8" : "#dfb5ff",
+                    }));
+                }
+
+                resize(vw, vh) {
+                    this.vw = vw;
+                    this.vh = vh;
+                    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    this.canvas.width = Math.round(vw * this.dpr);
+                    this.canvas.height = Math.round(vh * this.dpr);
+                }
+
+                render(dt, t, wind, candleWarmth) {
+                    const ctx = this.ctx;
+                    const vw = this.vw;
+                    const vh = this.vh;
+
+                    ctx.save();
+                    ctx.scale(this.dpr, this.dpr);
+
+                    // 1. Deep navy gradient
+                    const skyGrad = ctx.createLinearGradient(0, 0, 0, vh);
+                    skyGrad.addColorStop(0.0, "#020817");
+                    skyGrad.addColorStop(0.48, "#0b1b3d");
+                    skyGrad.addColorStop(1.0, "#030713");
+                    ctx.fillStyle = skyGrad;
+                    ctx.fillRect(0, 0, vw, vh);
+
+                    // 2. Central atmospheric radial glow behind the cake stage
+                    const cx = vw * 0.5;
+                    const cy = vh * 0.5;
+                    const maxR = Math.max(vw, vh) * 0.68;
+                    const centerGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+                    const warmBoost = 0.06 + candleWarmth * 0.07;
+                    centerGlow.addColorStop(0.0, "rgba(55, 94, 170, 0.34)");
+                    centerGlow.addColorStop(0.32, `rgba(255, 157, 196, ${(warmBoost * 0.8).toFixed(3)})`);
+                    centerGlow.addColorStop(0.65, "rgba(22, 52, 112, 0.26)");
+                    centerGlow.addColorStop(1.0, "rgba(2, 8, 18, 0)");
+                    ctx.fillStyle = centerGlow;
+                    ctx.fillRect(0, 0, vw, vh);
+
+                    // 3. Layered rose and lavender glows create a romantic backdrop.
+                    const nebulae = [
+                        { x: 0.18, y: 0.28, radius: 0.34, color: "46, 91, 166", alpha: 0.15 },
+                        { x: 0.82, y: 0.66, radius: 0.38, color: "80, 72, 162", alpha: 0.13 },
+                        { x: 0.55, y: 0.12, radius: 0.24, color: "55, 127, 188", alpha: 0.09 },
+                    ];
+                    for (const nebula of nebulae) {
+                        const nx = nebula.x * vw;
+                        const ny = nebula.y * vh;
+                        const radius = Math.max(vw, vh) * nebula.radius;
+                        const cloud = ctx.createRadialGradient(nx, ny, 0, nx, ny, radius);
+                        cloud.addColorStop(0, `rgba(${nebula.color}, ${nebula.alpha})`);
+                        cloud.addColorStop(1, `rgba(${nebula.color}, 0)`);
+                        ctx.fillStyle = cloud;
+                        ctx.fillRect(0, 0, vw, vh);
+                    }
+
+                    // 4. Soft romantic bokeh orbs float around the viewport.
+                    if (vw > 680) {
+                        ctx.save();
+                        ctx.globalCompositeOperation = "lighter";
+                        for (const b of this.bokeh) {
+                            b.nx = (b.nx + b.driftX * dt + 1) % 1;
+                            b.ny = (b.ny + b.driftY * dt + 1) % 1;
+                            const bx = b.nx * vw;
+                            const by = b.ny * vh;
+                            const pulse = 0.75 + 0.25 * Math.sin(t * 0.9 + b.phase);
+                            const g = ctx.createRadialGradient(bx, by, 0, bx, by, b.rad);
+                            if (b.pink) {
+                                g.addColorStop(0, `rgba(255, 151, 204, ${(b.alpha * pulse).toFixed(4)})`);
+                                g.addColorStop(1, "rgba(255, 151, 204, 0)");
+                            } else {
+                                g.addColorStop(0, `rgba(194, 155, 255, ${(b.alpha * pulse).toFixed(4)})`);
+                                g.addColorStop(1, "rgba(194, 155, 255, 0)");
+                            }
+                            ctx.fillStyle = g;
+                            ctx.beginPath();
+                            ctx.arc(bx, by, b.rad, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+
+                    // 5. Fine decorative trails in the outer wings.
+                    if (vw > 960) {
+                        ctx.save();
+                        for (const poly of this.constellations) {
+                            ctx.beginPath();
+                            poly.forEach(([px, py], idx) => {
+                                const x = px * vw;
+                                const y = py * vh;
+                                if (idx === 0) ctx.moveTo(x, y);
+                                else ctx.lineTo(x, y);
+                            });
+                            ctx.closePath();
+                            ctx.strokeStyle = "rgba(255, 185, 222, 0.11)";
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+
+                            for (const [px, py] of poly) {
+                                const x = px * vw;
+                                const y = py * vh;
+                                ctx.fillStyle = "rgba(255, 210, 235, 0.48)";
+                                ctx.beginPath();
+                                ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+                        ctx.restore();
+                    }
+
+                    // 6. Soft twinkling lights keep the background atmospheric.
+                    for (const s of this.stars) {
+                        const sx = s.nx * vw;
+                        const sy = s.ny * vh;
+                        const tw = 0.55 + 0.45 * Math.sin(t * s.twinkleSpd + s.phase);
+                        const a = s.baseA * tw;
+                        ctx.fillStyle = `rgba(${s.tint[0]},${s.tint[1]},${s.tint[2]},${a.toFixed(3)})`;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        if (s.r > 1.75 && tw > 0.85) {
+                            ctx.strokeStyle = `rgba(${s.tint[0]},${s.tint[1]},${s.tint[2]},${(a * 0.45).toFixed(3)})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.beginPath();
+                            ctx.moveTo(sx - s.r * 2.5, sy);
+                            ctx.lineTo(sx + s.r * 2.5, sy);
+                            ctx.moveTo(sx, sy - s.r * 2.5);
+                            ctx.lineTo(sx, sy + s.r * 2.5);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // 7. Floating pink lights shimmer across the whole viewport.
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    for (const m of this.motes) {
+                        m.nx = (m.nx + (m.vx + Math.sin(t * 0.5 + m.phase) * 0.004 + wind * 0.025) * dt + 1) % 1;
+                        m.ny = (m.ny + m.vy * dt + 1) % 1;
+                        const mx = m.nx * vw;
+                        const my = m.ny * vh;
+                        const a = 0.14 + 0.34 * (0.5 + 0.5 * Math.sin(t * m.spd + m.phase));
+                        ctx.fillStyle = `rgba(255, 182, 218, ${a.toFixed(3)})`;
+                        ctx.beginPath();
+                        ctx.arc(mx, my, m.sz, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    // 8. Hearts drift across the full romantic backdrop.
+                    ctx.save();
+                    ctx.globalCompositeOperation = "screen";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    for (const heart of this.loveSymbols) {
+                        heart.ny = (heart.ny - heart.speed * dt + 1) % 1;
+                        heart.nx = (heart.nx + (heart.drift + Math.sin(t * 0.45 + heart.phase) * 0.003) * dt + 1) % 1;
+
+                        const x = heart.nx * vw;
+                        const y = heart.ny * vh;
+                        const centerFade = Math.abs(heart.nx - 0.5) < 0.15 ? 0.5 : 1;
+                        const pulse = 0.75 + 0.25 * Math.sin(t * 1.4 + heart.phase);
+                        ctx.save();
+                        ctx.globalAlpha = heart.alpha * pulse * centerFade;
+                        ctx.translate(x, y);
+                        ctx.rotate(Math.sin(t * 0.35 + heart.phase) * 0.16);
+                        ctx.font = `${heart.size}px Georgia, serif`;
+                        ctx.fillStyle = heart.color;
+                        ctx.shadowColor = heart.color;
+                        ctx.shadowBlur = heart.size * 0.55;
+                        ctx.fillText(heart.symbol, 0, 0);
+                        ctx.restore();
+                    }
+                    ctx.restore();
+
+                    // 9. Gentle edge vignette frames the navy scene.
+                    const vig = ctx.createRadialGradient(cx, cy, Math.min(vw, vh) * 0.35, cx, cy, Math.max(vw, vh) * 0.78);
+                    vig.addColorStop(0, "rgba(2, 8, 23, 0)");
+                    vig.addColorStop(1, "rgba(1, 4, 13, 0.48)");
+                    ctx.fillStyle = vig;
+                    ctx.fillRect(0, 0, vw, vh);
+
+                    ctx.restore();
+                }
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Procedural Web Audio Synthesizer (Chimes & Wind)
+            // ----------------------------------------------------------------------------------
+            class SoundEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.enabled = true;
+                    this.windGain = null;
+                    this.windFilter = null;
+                }
+
+                ensure() {
+                    if (!this.enabled) return false;
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return false;
+                        this.ctx = new AudioCtx();
+                        this._setupWind();
+                    }
+                    if (this.ctx.state === "suspended") {
+                        this.ctx.resume();
+                    }
+                    return true;
+                }
+
+                _setupWind() {
+                    const bufferSize = this.ctx.sampleRate * 2;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    let b0 = 0, b1 = 0, b2 = 0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        b0 = 0.997 * b0 + white * 0.029;
+                        b1 = 0.985 * b1 + white * 0.032;
+                        b2 = 0.950 * b2 + white * 0.048;
+                        data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    noise.loop = true;
+
+                    this.windFilter = this.ctx.createBiquadFilter();
+                    this.windFilter.type = "bandpass";
+                    this.windFilter.frequency.value = 320;
+                    this.windFilter.Q.value = 1.4;
+
+                    this.windGain = this.ctx.createGain();
+                    this.windGain.gain.value = 0.0;
+
+                    noise.connect(this.windFilter);
+                    this.windFilter.connect(this.windGain);
+                    this.windGain.connect(this.ctx.destination);
+                    noise.start();
+                }
+
+                setWind(windLevel) {
+                    if (!this.enabled || !this.ctx || !this.windGain) return;
+                    const now = this.ctx.currentTime;
+                    const targetGain = clamp(windLevel) * 0.16;
+                    const targetFreq = 260 + clamp(windLevel) * 520;
+                    this.windGain.gain.setTargetAtTime(targetGain, now, 0.06);
+                    this.windFilter.frequency.setTargetAtTime(targetFreq, now, 0.08);
+                }
+
+                playChime(freq, delay = 0, dur = 1.6, vol = 0.08) {
+                    if (!this.ensure()) return;
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const osc2 = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc2.type = "triangle";
+                    osc2.frequency.setValueAtTime(freq * 2, now);
+
+                    const subGain = this.ctx.createGain();
+                    subGain.gain.value = 0.22;
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+                    osc.connect(gain);
+                    osc2.connect(subGain);
+                    subGain.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    osc2.start(now);
+                    osc.stop(now + dur + 0.05);
+                    osc2.stop(now + dur + 0.05);
+                }
+
+                playReveal() {
+                    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+                    notes.forEach((f, idx) => this.playChime(f, idx * 0.09, 1.9, 0.065));
+                }
+
+                playSnuff(idx) {
+                    const scale = [880, 987.77, 1046.5, 1174.66, 1318.5, 1396.9, 1567.98, 1760, 1975.5];
+                    this.playChime(scale[idx % scale.length], 0, 0.85, 0.045);
+                }
+
+                playCelebration() {
+                    const melody = [
+                        [523.25, 0.0, 0.45],
+                        [523.25, 0.28, 0.45],
+                        [587.33, 0.56, 0.9],
+                        [523.25, 1.05, 0.9],
+                        [698.46, 1.55, 0.9],
+                        [659.25, 2.05, 1.8],
+                        [783.99, 2.35, 2.2],
+                        [1046.5, 2.65, 2.5],
+                    ];
+                    melody.forEach(([f, d, dur]) => this.playChime(f, d, dur, 0.075));
+                }
+
+                toggle() {
+                    this.enabled = !this.enabled;
+                    if (!this.enabled && this.windGain && this.ctx) {
+                        this.windGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+                    }
+                    return this.enabled;
+                }
+            }
+
+            const sound = new SoundEngine();
+
+            // ----------------------------------------------------------------------------------
+            // Procedural Offscreen Sprites
+            // ----------------------------------------------------------------------------------
+            function makeOffscreen(w, h) {
+                const c = document.createElement("canvas");
+                c.width = w;
+                c.height = h;
+                return c;
+            }
+
+            function makeRadial(w, h, cx, cy, rx, ry, color, power = 2.0) {
+                const c = makeOffscreen(w, h);
+                const ctx = c.getContext("2d");
+                const img = ctx.createImageData(w, h);
+                const data = img.data;
+                for (let y = 0; y < h; y++) {
+                    const dy = (y + 0.5 - cy) / ry;
+                    for (let x = 0; x < w; x++) {
+                        const dx = (x + 0.5 - cx) / rx;
+                        const d = Math.sqrt(dx * dx + dy * dy);
+                        const f = Math.pow(clamp(1.0 - d, 0.0, 1.0), power);
+                        const idx = (y * w + x) * 4;
+                        data[idx] = Math.round(color[0] * f);
+                        data[idx + 1] = Math.round(color[1] * f);
+                        data[idx + 2] = Math.round(color[2] * f);
+                        data[idx + 3] = Math.round(255 * f);
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+                return c;
+            }
+
+            class Glow {
+                constructor(rx, ry, color, power = 2.0) {
+                    this.w = Math.round(rx * 2);
+                    this.h = Math.round(ry * 2);
+                    this.base = makeRadial(this.w, this.h, rx, ry, rx, ry, color, power);
+                }
+
+                add(ctx, x, y, k) {
+                    if (k < 0.02) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    ctx.globalAlpha = clamp(k);
+                    ctx.drawImage(this.base, Math.round(x - this.w / 2), Math.round(y - this.h / 2));
+                    ctx.restore();
+                }
+            }
+
+            class SparkBank {
+                constructor() {
+                    this.cache = new Map();
+                }
+
+                get(name, r, lvl) {
+                    const key = `${name}_${r}_${lvl}`;
+                    let s = this.cache.get(key);
+                    if (!s) {
+                        const col = SPARK_COLORS[name].map((v) => Math.round((v * lvl) / 15.0));
+                        s = makeRadial(2 * r, 2 * r, r, r, r, r, col, 2.0);
+                        this.cache.set(key, s);
+                    }
+                    return s;
+                }
+            }
+
+            function makePuff(size) {
+                const c = makeOffscreen(size, size);
+                const ctx = c.getContext("2d");
+                const img = ctx.createImageData(size, size);
+                const data = img.data;
+                const half = size / 2;
+                for (let y = 0; y < size; y++) {
+                    const dy = (y + 0.5 - half) / half;
+                    for (let x = 0; x < size; x++) {
+                        const dx = (x + 0.5 - half) / half;
+                        const d = Math.sqrt(dx * dx + dy * dy);
+                        const a = Math.round(Math.pow(clamp(1 - d, 0, 1), 1.4) * 255);
+                        const idx = (y * size + x) * 4;
+                        data[idx] = 214;
+                        data[idx + 1] = 214;
+                        data[idx + 2] = 228;
+                        data[idx + 3] = a;
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+                return c;
+            }
+
+            function makeBeam(w = 520, h = 720) {
+                const c = makeOffscreen(w, h);
+                const ctx = c.getContext("2d");
+                const img = ctx.createImageData(w, h);
+                const data = img.data;
+                for (let y = 0; y < h; y++) {
+                    const ys = y / h;
+                    const hw = 40 + 210 * ys;
+                    const along = (0.25 + 0.75 * Math.pow(ys, 0.8)) * clamp(1 - Math.pow(ys, 5), 0, 1);
+                    for (let x = 0; x < w; x++) {
+                        const xs = x - w / 2 + 0.5;
+                        const prof = Math.exp(-Math.pow(xs / hw, 2) * 2.6);
+                        const f = prof * along * 0.55;
+                        const idx = (y * w + x) * 4;
+                        data[idx] = Math.round(255 * f);
+                        data[idx + 1] = Math.round(226 * f);
+                        data[idx + 2] = Math.round(160 * f);
+                        data[idx + 3] = Math.round(255 * clamp(f * 1.8));
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+                return c;
+            }
+
+            // ----------------------------------------------------------------------------------
+            // 2x Offscreen Anti-Aliased Procedural Cake (560x520 from 1120x1040) & Candles
+            // ----------------------------------------------------------------------------------
+            function buildCake(candlePos) {
+                const K = 2;
+                const S = makeOffscreen(CW * K, CH * K);
+                const ctx = S.getContext("2d");
+                const rnd = mulberry32(21);
+                const rUniform = (lo, hi) => lo + rnd() * (hi - lo);
+                const cx = 280;
+
+                const P = (v) => v * K;
+
+                function ell(x, y, rx, ry, col, width = 0) {
+                    ctx.beginPath();
+                    ctx.ellipse(P(x), P(y), Math.max(1, P(rx)), Math.max(1, P(ry)), 0, 0, Math.PI * 2);
+                    if (width > 0) {
+                        ctx.strokeStyle = rgbStr(col);
+                        ctx.lineWidth = P(width);
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = rgbStr(col);
+                        ctx.fill();
+                    }
+                }
+
+                function slices(x, rx, ya, yb, ry, color, k = 1.0) {
+                    const xStart = Math.floor(P(x - rx));
+                    const xEnd = Math.ceil(P(x + rx));
+                    for (let X = xStart; X < xEnd; X++) {
+                        const nx = (X + 0.5 - x * K) / (rx * K);
+                        if (Math.abs(nx) >= 1.0) continue;
+                        const e = Math.sqrt(1 - nx * nx) * ry;
+                        ctx.fillStyle = rgbStr(scaleCol(color, shade(nx) * k));
+                        const yTop = P(ya + e);
+                        const yBot = P(yb + e);
+                        ctx.fillRect(X, yTop, 1.15, Math.max(1, yBot - yTop));
+                    }
+                }
+
+                function pearl(x, y, r, k = 1.0) {
+                    ell(x, y + 0.5, r, r, scaleCol([140, 108, 52], k));
+                    ell(x, y, r * 0.92, r * 0.92, scaleCol([238, 212, 152], k));
+                    ell(x - r * 0.28, y - r * 0.3, r * 0.34, r * 0.28, [255, 251, 238]);
+                }
+
+                function rosette(x, y, r, k) {
+                    ell(x, y + 0.7, r, r * 0.85, scaleCol([190, 172, 140], k));
+                    ell(x, y, r * 0.96, r * 0.86, scaleCol([253, 249, 238], k));
+                    ctx.beginPath();
+                    ctx.ellipse(P(x), P(y), P(r * 0.6), P(r * 0.5), 0, 0.4, 4.4);
+                    ctx.strokeStyle = rgbStr(scaleCol([205, 188, 156], k));
+                    ctx.lineWidth = P(0.9);
+                    ctx.stroke();
+                    ell(x - r * 0.25, y - r * 0.3, r * 0.26, r * 0.2, [255, 255, 252]);
+                }
+
+                function drips(x, rx, yt, ry, lo, hi, color) {
+                    let xx = x - rx + 14;
+                    while (xx < x + rx - 12) {
+                        const nx = (xx - x) / rx;
+                        const e = Math.sqrt(Math.max(0.0, 1 - nx * nx)) * ry;
+                        const L = rUniform(lo, hi);
+                        const wd = rUniform(10, 15);
+                        const col = scaleCol(color, shade(nx) * 0.98);
+                        const ye = yt + e;
+
+                        ctx.fillStyle = rgbStr(col);
+                        ctx.fillRect(P(xx - wd / 2), P(ye - 2), P(wd), P(L + 2));
+                        ctx.beginPath();
+                        ctx.arc(P(xx), P(ye + L), P(wd / 2), 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(P(xx - wd * 0.18), P(ye + 2));
+                        ctx.lineTo(P(xx - wd * 0.18), P(ye + L - 1));
+                        ctx.strokeStyle = rgbStr(scaleCol([255, 255, 250], shade(nx)));
+                        ctx.lineWidth = P(1.2);
+                        ctx.lineCap = "round";
+                        ctx.stroke();
+
+                        xx += rUniform(17, 26);
+                    }
+                }
+
+                function flakes(x, rx, ya, yb, ry, n, gold) {
+                    for (let i = 0; i < n; i++) {
+                        const nx = rUniform(-0.88, 0.88);
+                        const e = Math.sqrt(1 - nx * nx) * ry;
+                        const px = x + rx * nx;
+                        const py = rUniform(ya, yb) + e;
+                        const r = rUniform(1.6, 3.4);
+                        ctx.beginPath();
+                        for (let j = 0; j < 6; j++) {
+                            const a = (j / 6) * Math.PI * 2;
+                            const vx = P(px + Math.cos(a) * r * rUniform(0.5, 1.2));
+                            const vy = P(py + Math.sin(a) * r * rUniform(0.5, 1.2));
+                            if (j === 0) ctx.moveTo(vx, vy);
+                            else ctx.lineTo(vx, vy);
+                        }
+                        ctx.closePath();
+                        ctx.fillStyle = rgbStr(scaleCol(gold, shade(nx) * rUniform(0.85, 1.1)));
+                        ctx.fill();
+                    }
+                }
+
+                const CREAM = [238, 226, 200];
+                const FROST = [253, 249, 238];
+                const NAVY = [16, 26, 70];
+                const GL = [214, 178, 96];
+                const GLH = [248, 226, 158];
+
+                // --- Soft ambient drop shadow beneath the gold pedestal stand ---
+                const floorShadow = ctx.createRadialGradient(P(cx), P(474), P(40), P(cx), P(474), P(275));
+                floorShadow.addColorStop(0, "rgba(0, 0, 0, 0.65)");
+                floorShadow.addColorStop(0.65, "rgba(0, 0, 0, 0.25)");
+                floorShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.save();
+                ctx.translate(P(cx), P(474));
+                ctx.scale(1, 52 / 275);
+                ctx.fillStyle = floorShadow;
+                ctx.beginPath();
+                ctx.arc(0, 0, P(275), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // --- Gold Pedestal Stand ---
+                ell(cx, 466, 270, 45, [84, 62, 26]);
+                ell(cx, 456, 270, 45, [228, 196, 128]);
+                ell(cx, 456, 254, 40, [206, 172, 98]);
+                ell(cx, 454, 238, 36, [240, 220, 172]);
+                ell(cx, 456, 270, 45, [255, 236, 178], 1.5);
+
+                const shd = ctx.createRadialGradient(P(cx), P(454), 0, P(cx), P(454), P(214));
+                shd.addColorStop(0, "rgba(0,0,0,0.58)");
+                shd.addColorStop(0.7, "rgba(0,0,0,0.22)");
+                shd.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.save();
+                ctx.translate(P(cx), P(454));
+                ctx.scale(1, 46 / 214);
+                ctx.fillStyle = shd;
+                ctx.beginPath();
+                ctx.arc(0, 0, P(214), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // --- Bottom Tier ---
+                const bx = 190, bry = 38, byt = 336, byb = 446;
+                slices(cx, bx, byt, byb, bry, CREAM);
+                // Navy ribbon with gold trim & studs
+                slices(cx, bx, byb - 60, byb - 24, bry, NAVY);
+                slices(cx, bx, byb - 52, byb - 50, bry, [44, 60, 128]);
+                slices(cx, bx, byb - 62, byb - 59, bry, GL);
+                slices(cx, bx, byb - 25, byb - 22, bry, GL);
+                slices(cx, bx, byb - 62, byb - 61, bry, GLH);
+
+                for (let a = -78; a <= 79; a += 7.5) {
+                    const rad = (a * Math.PI) / 180;
+                    const px = cx + bx * Math.sin(rad);
+                    const py = byb - 42 + Math.cos(rad) * bry;
+                    const s = shade(Math.sin(rad));
+                    ell(px, py, 2.2, 2.2, scaleCol(GLH, s));
+                    ell(px - 0.5, py - 0.6, 0.8, 0.8, scaleCol([255, 250, 225], s));
+                }
+
+                flakes(cx, bx, byb - 20, byb - 9, bry, 12, GL);
+                for (let a = -86; a <= 87; a += 4.8) {
+                    const rad = (a * Math.PI) / 180;
+                    pearl(cx + bx * Math.sin(rad), byb + Math.cos(rad) * bry - 3.5, 3.3, shade(Math.sin(rad)));
+                }
+
+                drips(cx, bx, byt, bry, 12, 36, FROST);
+                ell(cx, byt, bx, bry, scaleCol(FROST, 0.93));
+                ell(cx, byt + 0.8, bx - 4, bry - 1.8, FROST);
+                ell(cx - 14, byt - 1, bx * 0.78, bry * 0.55, [255, 253, 246]);
+                ell(cx, byt, bx, bry, [255, 255, 250], 1);
+
+                function rosetteRing(front) {
+                    for (let a = 0; a < 360; a += 9) {
+                        const rad = (a * Math.PI) / 180;
+                        const sx = Math.cos(rad);
+                        const sy = Math.sin(rad);
+                        if ((sy >= 0) !== front) continue;
+                        rosette(cx + 162 * sx, byt + 32 * sy, 6.2, shade(sx));
+                    }
+                }
+                rosetteRing(false);
+
+                // --- Top Tier ---
+                const tx = 125, try_ = 25, tyt = 241, tyb = 336;
+                const CREAM2 = [242, 231, 208];
+                slices(cx, tx, tyt, tyb, try_, CREAM2);
+                flakes(cx, tx, tyt + 62, tyb - 12, try_, 16, GL);
+
+                // Pearl swags
+                const pts = [];
+                for (let i = 0; i < 7; i++) {
+                    const a = -70 + (140 * i) / 6;
+                    const rad = (a * Math.PI) / 180;
+                    pts.push([cx + tx * Math.sin(rad), tyt + 44 + Math.cos(rad) * try_, Math.sin(rad)]);
+                }
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const [x1, y1, n1] = pts[i];
+                    const [x2, y2, n2] = pts[i + 1];
+                    for (let j = 1; j < 6; j++) {
+                        const u = j / 6.0;
+                        pearl(
+                            lerp(x1, x2, u),
+                            lerp(y1, y2, u) + 13 * Math.sin(Math.PI * u),
+                            2.1,
+                            shade(lerp(n1, n2, u))
+                        );
+                    }
+                }
+                for (const [x1, y1, n1] of pts) {
+                    pearl(x1, y1, 3.2, shade(n1));
+                }
+
+                for (let a = -86; a <= 87; a += 6.0) {
+                    const rad = (a * Math.PI) / 180;
+                    pearl(cx + tx * Math.sin(rad), tyb + Math.cos(rad) * try_ - 3.3, 3.0, shade(Math.sin(rad)));
+                }
+
+                drips(cx, tx, tyt, try_, 10, 30, FROST);
+                ell(cx, tyt, tx, try_, scaleCol(FROST, 0.93));
+                ell(cx, tyt + 0.8, tx - 4, try_ - 1.6, FROST);
+                ell(cx - 12, tyt - 1, tx * 0.74, try_ * 0.55, [255, 253, 246]);
+                ell(cx, tyt, tx, try_, [255, 255, 250], 1);
+
+                for (let a = 0; a < 360; a += 9) {
+                    const rad = (a * Math.PI) / 180;
+                    pearl(cx + 112 * Math.cos(rad), tyt + 22 * Math.sin(rad), 3.0, 0.95);
+                }
+
+                // Gold dust on top face
+                for (let i = 0; i < 26; i++) {
+                    const a = rUniform(0, Math.PI * 2);
+                    const r = Math.sqrt(rUniform(0, 1)) * 0.8;
+                    ell(
+                        cx + tx * r * Math.cos(a),
+                        tyt + try_ * r * Math.sin(a),
+                        rUniform(0.5, 1.1),
+                        rUniform(0.5, 1.1),
+                        [230, 196, 112]
+                    );
+                }
+
+                // Candle contact shadows
+                for (const [x, y] of candlePos) {
+                    ctx.fillStyle = "rgba(120, 95, 50, 0.43)";
+                    ctx.beginPath();
+                    ctx.ellipse(P(x), P(y), P(12), P(5), 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                rosetteRing(true);
+
+                const out = makeOffscreen(CW, CH);
+                const octx = out.getContext("2d");
+                octx.imageSmoothingEnabled = true;
+                octx.imageSmoothingQuality = "high";
+                octx.drawImage(S, 0, 0, CW, CH);
+                return out;
+            }
+
+            function makeCandle(kind) {
+                const K = 3;
+                const cw = 9, ch = 58;
+                const SW = 18, SH = 72;
+                const ox = 9, by = 65;
+                const S = makeOffscreen(SW * K, SH * K);
+                const ctx = S.getContext("2d");
+                const P = (v) => v * K;
+
+                const bodies = [
+                    [250, 243, 226], // ivory
+                    [234, 208, 144], // gold
+                    [24, 34, 84],    // navy
+                ];
+                const stripes = [
+                    [214, 178, 96],
+                    [252, 244, 226],
+                    [214, 178, 96],
+                ];
+                const body = bodies[kind];
+                const st = stripes[kind];
+
+                for (let X = Math.floor(P(ox - cw / 2)); X < Math.ceil(P(ox + cw / 2)); X++) {
+                    const nx = (X + 0.5 - ox * K) / ((cw / 2) * K);
+                    ctx.fillStyle = rgbStr(scaleCol(body, shade(nx)));
+                    ctx.fillRect(X, P(by - ch), 1.15, P(ch));
+                }
+
+                ctx.fillStyle = rgbStr(scaleCol(body, 0.7));
+                ctx.beginPath();
+                ctx.ellipse(P(ox), P(by), P(cw / 2), P(1.6), 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let yy = -6; yy < ch; yy += 9) {
+                    const y0 = by - ch + yy;
+                    for (let X = Math.floor(P(ox - cw / 2)); X < Math.ceil(P(ox + cw / 2)); X++) {
+                        const nx = (X + 0.5 - ox * K) / ((cw / 2) * K);
+                        const yl = y0 + (nx + 1) * 0.5 * 4.5;
+                        if (yl >= by - ch + 1 && yl <= by - 1) {
+                            ctx.fillStyle = rgbStr(scaleCol(st, shade(nx)));
+                            ctx.fillRect(X, P(yl), 1.15, P(1.2));
+                        }
+                    }
+                }
+
+                ctx.fillStyle = rgbStr(scaleCol(body, 1.08));
+                ctx.beginPath();
+                ctx.ellipse(P(ox), P(by - ch), P(cw / 2), P(1.6), 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = rgbStr(scaleCol(body, 0.55));
+                ctx.beginPath();
+                ctx.ellipse(P(ox), P(by - ch), P(2.4), P(0.7), 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = "rgb(36, 28, 26)";
+                ctx.lineWidth = P(1.2);
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(P(ox), P(by - ch));
+                ctx.lineTo(P(ox + 0.4), P(by - ch - 4.5));
+                ctx.stroke();
+
+                const out = makeOffscreen(SW, SH);
+                const octx = out.getContext("2d");
+                octx.imageSmoothingEnabled = true;
+                octx.imageSmoothingQuality = "high";
+                octx.drawImage(S, 0, 0, SW, SH);
+                return out;
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Metallic Gold Serif Typography
+            // ----------------------------------------------------------------------------------
+            const FONT_FAMILY = 'Georgia, "Palatino Linotype", Palatino, Garamond, "Book Antiqua", "Times New Roman", serif';
+
+            function makeGoldGlyph(ch, size) {
+                const pad = 16;
+                const c = makeOffscreen(size + pad * 2, Math.ceil(size * 1.45) + pad);
+                const ctx = c.getContext("2d");
+                ctx.font = `bold ${size}px ${FONT_FAMILY}`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                const w = Math.max(1, Math.ceil(ctx.measureText(ch).width));
+                c.width = w + pad * 2;
+                const cx = c.width / 2;
+                const cy = c.height / 2;
+
+                ctx.font = `bold ${size}px ${FONT_FAMILY}`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                ctx.save();
+                ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+                ctx.shadowBlur = 12;
+                ctx.shadowOffsetY = 3;
+
+                const grad = ctx.createLinearGradient(0, cy - size * 0.45, 0, cy + size * 0.45);
+                grad.addColorStop(0.0, "#fff6d6");
+                grad.addColorStop(0.5, "#eecb7a");
+                grad.addColorStop(1.0, "#b08638");
+
+                ctx.fillStyle = grad;
+                ctx.fillText(ch, cx, cy);
+                ctx.restore();
+
+                return { surf: c, width: w };
+            }
+
+            class LetterLine {
+                constructor(text, size, spacing) {
+                    this.letters = [];
+                    let x = 0;
+                    const measureCanvas = makeOffscreen(10, 10);
+                    const mctx = measureCanvas.getContext("2d");
+                    mctx.font = `bold ${size}px ${FONT_FAMILY}`;
+
+                    for (const ch of text) {
+                        if (ch === " ") {
+                            const w = mctx.measureText(" ").width || size * 0.35;
+                            this.letters.push({ surf: null, x, w });
+                            x += w + spacing;
+                        } else {
+                            const { surf, width } = makeGoldGlyph(ch, size);
+                            this.letters.push({ surf, x, w: width });
+                            x += width + spacing;
+                        }
+                    }
+                    this.width = Math.max(0, x - spacing);
+                }
+
+                draw(ctx, cx, cy, t, alpha = 1.0, waveT = null, stagger = 0.065) {
+                    const x0 = cx - this.width / 2;
+                    for (let i = 0; i < this.letters.length; i++) {
+                        const item = this.letters[i];
+                        if (!item.surf) continue;
+                        const lt = (t - i * stagger) / 0.8;
+                        if (lt <= 0) continue;
+                        const e = easeOutCubic(lt);
+                        const a = clamp(lt * 1.8) * alpha;
+                        if (a <= 0.01) continue;
+
+                        let yo = (1 - e) * 60;
+                        if (waveT !== null) {
+                            yo += Math.sin(waveT * 2.0 + i * 0.55) * 3.0;
+                        }
+                        const sc = lt < 1.0 ? lerp(1.5, 1.0, easeOutBack(lt)) : 1.0;
+
+                        ctx.save();
+                        ctx.globalAlpha = clamp(a);
+                        ctx.translate(x0 + item.x + item.w / 2, cy + yo);
+                        if (sc !== 1.0) ctx.scale(sc, sc);
+                        ctx.drawImage(item.surf, -item.surf.width / 2, -item.surf.height / 2);
+                        ctx.restore();
+                    }
+                }
+            }
+
+            function drawSpacedText(ctx, text, cx, cy, size, color, spacing, alpha = 1.0, italic = false) {
+                if (alpha <= 0.01) return;
+                ctx.save();
+                ctx.globalAlpha = clamp(alpha);
+                ctx.font = `${italic ? "italic " : ""}${size}px ${FONT_FAMILY}`;
+                ctx.fillStyle = rgbStr(color);
+                ctx.textBaseline = "middle";
+                ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetY = 2;
+
+                if (spacing === 0) {
+                    ctx.textAlign = "center";
+                    ctx.fillText(text, cx, cy);
+                } else {
+                    ctx.textAlign = "left";
+                    const chars = Array.from(text);
+                    const widths = chars.map((ch) => ctx.measureText(ch).width);
+                    const total = widths.reduce((acc, w) => acc + w, 0) + spacing * (chars.length - 1);
+                    let x = cx - total / 2;
+                    for (let i = 0; i < chars.length; i++) {
+                        ctx.fillText(chars[i], x, cy);
+                        x += widths[i] + spacing;
+                    }
+                }
+                ctx.restore();
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Particle Systems
+            // ----------------------------------------------------------------------------------
+            class Motes {
+                constructor(n) {
+                    this.items = Array.from({ length: n }, () => ({
+                        x: randRange(0, W),
+                        y: randRange(0, H),
+                        vx: randRange(-8, 8),
+                        vy: randRange(-24, -6),
+                        ph: randRange(0, Math.PI * 2),
+                        tw: randRange(0.8, 2.4),
+                        sz: randChoice([2, 2, 3, 3, 4]),
+                    }));
+                }
+
+                update(dt, t, wind) {
+                    for (const m of this.items) {
+                        m.x = (m.x + (m.vx + Math.sin(t * 0.6 + m.ph) * 10 + wind * 60) * dt + W) % W;
+                        m.y = (m.y + m.vy * dt + H) % H;
+                    }
+                }
+
+                draw(ctx, bank, t, k) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    for (const m of this.items) {
+                        const lvl = Math.floor((0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * m.tw + m.ph))) * k * 13);
+                        if (lvl <= 0) continue;
+                        const spr = bank.get("gold", m.sz, lvl);
+                        const r = spr.width >> 1;
+                        ctx.drawImage(spr, Math.round(m.x) - r, Math.round(m.y) - r);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            class Sparks {
+                constructor() {
+                    this.items = [];
+                }
+
+                add(x, y, vx, vy, life, drag, grav, size, colIdx) {
+                    this.items.push({ x, y, vx, vy, age: 0, life, drag, grav, size, colIdx });
+                }
+
+                update(dt) {
+                    for (let i = this.items.length - 1; i >= 0; i--) {
+                        const p = this.items[i];
+                        const damp = Math.exp(-p.drag * dt);
+                        p.vx *= damp;
+                        p.vy = p.vy * damp + p.grav * dt;
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.age += dt;
+                        if (p.age >= p.life) {
+                            this.items.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx, bank, scale = 1.0) {
+                    if (this.items.length === 0) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    for (const p of this.items) {
+                        const f = clamp(1 - p.age / p.life, 0, 1);
+                        const lvl = Math.floor(Math.pow(f, 0.6) * 15);
+                        if (lvl <= 0) continue;
+                        const spr = bank.get(COL_NAMES[p.colIdx], p.size, lvl);
+                        const r = spr.width >> 1;
+                        ctx.drawImage(spr, Math.round(p.x * scale) - r, Math.round(p.y * scale) - r);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            class Gather {
+                constructor() {
+                    this.items = [];
+                }
+
+                spawn(n, center, rmin, rmax, targets) {
+                    if (n <= 0 || targets.length === 0) return;
+                    for (let i = 0; i < n; i++) {
+                        const ang = randRange(0, Math.PI * 2);
+                        const r = randRange(rmin, rmax);
+                        const tg = randChoice(targets);
+                        const sp = randRange(40, 120);
+                        this.items.push({
+                            x: center[0] + Math.cos(ang) * r,
+                            y: center[1] + Math.sin(ang) * r * 0.75,
+                            vx: -Math.sin(ang) * sp,
+                            vy: Math.cos(ang) * sp,
+                            tx: tg[0],
+                            ty: tg[1],
+                            age: 0,
+                            life: randRange(1.6, 2.6),
+                            sz: randChoice([2, 3, 3, 4]),
+                        });
+                    }
+                }
+
+                update(dt) {
+                    const damp = Math.exp(-1.7 * dt);
+                    for (let i = this.items.length - 1; i >= 0; i--) {
+                        const p = this.items[i];
+                        const dx = p.tx - p.x;
+                        const dy = p.ty - p.y;
+                        p.vx = (p.vx + dx * 3.2 * dt) * damp;
+                        p.vy = (p.vy + dy * 3.2 * dt) * damp;
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.age += dt;
+                        const dist = Math.hypot(dx, dy);
+                        if (p.age >= p.life || dist <= 5) {
+                            this.items.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx, bank) {
+                    if (this.items.length === 0) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    for (const p of this.items) {
+                        const fade = clamp(p.age / 0.3, 0, 1) * clamp((p.life - p.age) / 0.5, 0, 1);
+                        const lvl = Math.floor(fade * 15);
+                        if (lvl <= 0) continue;
+                        const spr = bank.get("gold", p.sz, lvl);
+                        const r = spr.width >> 1;
+                        ctx.drawImage(spr, Math.round(p.x) - r, Math.round(p.y) - r);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            class WindFX {
+                constructor() {
+                    this.items = [];
+                }
+
+                update(dt, wind) {
+                    if (wind > 0.04) {
+                        const n = randPoisson(wind * 95 * dt);
+                        for (let i = 0; i < n; i++) {
+                            const x = W / 2 + randNormal(0, 150);
+                            const y = randRange(1000, 1170);
+                            const tx = W / 2 + randRange(-80, 80);
+                            const ty = randRange(535, 585);
+                            const dx = tx - x;
+                            const dy = ty - y;
+                            const len = Math.hypot(dx, dy) || 1;
+                            const sp = randRange(520, 820);
+                            this.items.push({
+                                x,
+                                y,
+                                vx: (dx / len) * sp,
+                                vy: (dy / len) * sp,
+                                tx,
+                                ty,
+                                age: 0,
+                            });
+                        }
+                    }
+
+                    for (let i = this.items.length - 1; i >= 0; i--) {
+                        const p = this.items[i];
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.age += dt;
+                        const dist = Math.hypot(p.tx - p.x, p.ty - p.y);
+                        if (dist < 170) {
+                            p.vx += (1 - dist / 170) * 1300 * dt;
+                            p.vy *= 1 - 2.0 * dt;
+                        }
+                        if (dist <= 24 || p.age >= 2.2) {
+                            this.items.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx, bank, wind) {
+                    if (this.items.length === 0 || wind < 0.03) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    for (const p of this.items) {
+                        const dist = Math.hypot(p.tx - p.x, p.ty - p.y);
+                        const a = wind * clamp(p.age / 0.2) * (0.35 + 0.65 * clamp(dist / 450));
+                        const l = Math.floor(a * 12);
+                        if (l <= 0) continue;
+                        for (let k = 0; k < 4; k++) {
+                            const q = k * 0.011;
+                            const spr = bank.get("blue", k < 2 ? 2 : 1, Math.max(1, l - k * 2));
+                            const r = spr.width >> 1;
+                            ctx.drawImage(spr, Math.round(p.x - p.vx * q) - r, Math.round(p.y - p.vy * q) - r);
+                        }
+                    }
+                    ctx.restore();
+                }
+            }
+
+            class Smoke {
+                constructor() {
+                    this.sizes = [4, 6, 8, 11, 15, 20, 27, 36, 48, 64];
+                    this.sprites = this.sizes.map((s) => makePuff(s));
+                    this.items = [];
+                    this.heartParticles = [];
+                    this.heartTime = null;
+                }
+
+                clear() {
+                    this.items.length = 0;
+                    this.heartParticles.length = 0;
+                    this.heartTime = null;
+                }
+
+                emit(x, y, n, a0, s0, lifeRange = [3.0, 4.6]) {
+                    for (let i = 0; i < n; i++) {
+                        this.items.push({
+                            x: x + randNormal(0, 0.8),
+                            y: y + randNormal(0, 0.8),
+                            age: 0,
+                            life: randRange(lifeRange[0], lifeRange[1]),
+                            s0: s0 * randRange(0.8, 1.2),
+                            ph: randRange(0, Math.PI * 2),
+                            a0,
+                        });
+                    }
+                }
+
+                formHeart(centerX, centerY, origins) {
+                    this.heartTime = 0;
+                    const count = 64;
+                    this.heartParticles = Array.from({ length: count }, (_, i) => {
+                        const angle = (i / count) * Math.PI * 2;
+                        const heartX = 16 * Math.pow(Math.sin(angle), 3);
+                        const heartY =
+                            13 * Math.cos(angle) -
+                            5 * Math.cos(2 * angle) -
+                            2 * Math.cos(3 * angle) -
+                            Math.cos(4 * angle);
+                        const [originX, originY] = origins[i % origins.length];
+
+                        return {
+                            x: originX + randNormal(0, 8),
+                            y: originY + randNormal(0, 8),
+                            tx: centerX + heartX * 5.2 + randNormal(0, 2),
+                            ty: centerY - (heartY + 6) * 5.2 + randNormal(0, 2),
+                            size: randRange(12, 24),
+                            phase: randRange(0, Math.PI * 2),
+                        };
+                    });
+                }
+
+                update(dt, wind) {
+                    for (let i = this.items.length - 1; i >= 0; i--) {
+                        const p = this.items[i];
+                        const an = p.age / p.life;
+                        const curl =
+                            Math.sin(p.age * 2.2 + p.ph + p.y * 0.017) * (5 + 36 * an) +
+                            Math.sin(p.age * 4.3 + p.ph * 1.7) * (2 + 9 * an);
+                        const vx = curl + wind * 170 * (0.4 + an);
+                        const vy = -(58 - 30 * an);
+                        p.x += vx * dt;
+                        p.y += vy * dt;
+                        p.age += dt;
+                        if (p.age >= p.life) {
+                            this.items.splice(i, 1);
+                        }
+                    }
+
+                    if (this.heartTime !== null) {
+                        this.heartTime += dt;
+                        const settle = 1 - Math.exp(-2.4 * dt);
+                        for (const particle of this.heartParticles) {
+                            const wobble = this.heartTime * 2 + particle.phase;
+                            particle.x += (particle.tx - particle.x) * settle + Math.sin(wobble) * dt * 3;
+                            particle.y += (particle.ty - particle.y) * settle + Math.cos(wobble) * dt * 2;
+                        }
+                    }
+                }
+
+                draw(ctx) {
+                    if (this.items.length === 0 && this.heartParticles.length === 0) return;
+                    ctx.save();
+                    for (const p of this.items) {
+                        const an = p.age / p.life;
+                        const size = p.s0 * (1 + 5.0 * an);
+                        let idx = this.sizes.findIndex((sz) => sz >= size);
+                        if (idx === -1) idx = this.sizes.length - 1;
+                        const alpha = p.a0 * Math.pow(1 - an, 1.5) * clamp(p.age / 0.3, 0, 1);
+                        if (alpha <= 0.005) continue;
+                        const spr = this.sprites[idx];
+                        ctx.globalAlpha = clamp(alpha);
+                        ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height / 2));
+                    }
+                    ctx.restore();
+
+                    if (this.heartTime !== null) {
+                        const reveal = clamp(this.heartTime / 1.1);
+                        ctx.save();
+                        ctx.globalCompositeOperation = "screen";
+                        for (const particle of this.heartParticles) {
+                            const idx = this.sizes.findIndex((size) => size >= particle.size);
+                            const spr = this.sprites[idx === -1 ? this.sprites.length - 1 : idx];
+                            const pulse = 0.8 + 0.2 * Math.sin(this.heartTime * 2 + particle.phase);
+                            ctx.globalAlpha = reveal * 0.42 * pulse;
+                            ctx.drawImage(
+                                spr,
+                                Math.round(particle.x - spr.width / 2),
+                                Math.round(particle.y - spr.height / 2)
+                            );
+                        }
+                        ctx.restore();
+                    }
+                }
+            }
+
+            class Confetti {
+                constructor() {
+                    this.pal = [
+                        [238, 206, 128],
+                        [214, 176, 96],
+                        [252, 240, 214],
+                        [190, 150, 70],
+                        [246, 222, 170],
+                        [255, 255, 250],
+                        [205, 160, 110],
+                        [226, 190, 150],
+                    ];
+                    this.items = [];
+                }
+
+                clear() {
+                    this.items.length = 0;
+                }
+
+                spawn(n, ylo, yhi) {
+                    for (let i = 0; i < n; i++) {
+                        this.items.push({
+                            x: randRange(-20, W + 20),
+                            y: randRange(ylo, yhi),
+                            vy: randRange(70, 170),
+                            ph: randRange(0, Math.PI * 2),
+                            ang: randRange(0, Math.PI * 2),
+                            spin: randRange(-4, 4),
+                            flip: randRange(0, Math.PI * 2),
+                            fsp: randRange(3, 9),
+                            w: randRange(5, 10),
+                            h: randRange(9, 17),
+                            col: randChoice(this.pal),
+                        });
+                    }
+                }
+
+                update(dt, t, wind = 0.0) {
+                    for (let i = this.items.length - 1; i >= 0; i--) {
+                        const p = this.items[i];
+                        p.y += p.vy * dt;
+                        p.x += (Math.sin(t * 1.6 + p.ph) * 32 + wind * 40) * dt;
+                        p.ang += p.spin * dt;
+                        p.flip += p.fsp * dt;
+                        if (p.y >= H + 30) {
+                            this.items.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx) {
+                    if (this.items.length === 0) return;
+                    ctx.save();
+                    for (const p of this.items) {
+                        if (p.y < -20) continue;
+                        const fw = Math.abs(Math.cos(p.flip));
+                        const hw = p.w * 0.5 * fw;
+                        const hh = p.h * 0.5;
+                        const shadeK = 0.55 + 0.45 * fw;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.ang);
+                        ctx.fillStyle = rgbStr(scaleCol(p.col, shadeK));
+                        ctx.fillRect(-hw, -hh, hw * 2, hh * 2);
+                        ctx.restore();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            class Fireworks {
+                constructor() {
+                    this.layer = makeOffscreen(W >> 1, 320);
+                    this.lctx = this.layer.getContext("2d");
+                    this.reset();
+                }
+
+                reset() {
+                    this.sparks = new Sparks();
+                    this.rockets = [];
+                    this.flashes = [];
+                    this.timer = 0.3;
+                    this.cool = 0.0;
+                    this.dt = 1 / 60.0;
+                    this.lctx.clearRect(0, 0, this.layer.width, this.layer.height);
+                }
+
+                launch() {
+                    this.rockets.push({
+                        x: randRange(120, 680),
+                        y: 800.0,
+                        vy: -randRange(560, 680),
+                        ty: randRange(140, 420),
+                        kind: randChoice(["peony", "ring", "willow", "peony"]),
+                        col: randChoice(["gold", "champ", "white", "rose", "blue", "gold"]),
+                    });
+                }
+
+                explode(x, y, r) {
+                    let { kind, col } = r;
+                    let n, drag, grav;
+                    const whiteIdx = COL_NAMES.indexOf("white");
+
+                    if (kind === "peony") {
+                        n = 110;
+                        drag = 1.5;
+                        grav = 75.0;
+                        const mainIdx = COL_NAMES.indexOf(col);
+                        for (let i = 0; i < n; i++) {
+                            const ang = randRange(0, Math.PI * 2);
+                            const sp = 300 * Math.sqrt(randRange(0.05, 1));
+                            const life = randRange(1.4, 2.1);
+                            const cIdx = Math.random() < 0.75 ? mainIdx : whiteIdx;
+                            this.sparks.add(x, y, Math.cos(ang) * sp, Math.sin(ang) * sp, life, drag, grav, randChoice([2, 3, 3, 4]), cIdx);
+                        }
+                    } else if (kind === "ring") {
+                        n = 84;
+                        drag = 1.4;
+                        grav = 55.0;
+                        const sq = randRange(0.35, 1.0);
+                        const rot = randRange(0, Math.PI);
+                        const cosR = Math.cos(rot);
+                        const sinR = Math.sin(rot);
+                        const mainIdx = COL_NAMES.indexOf(col);
+                        for (let i = 0; i < n; i++) {
+                            const ang = (i / n) * Math.PI * 2;
+                            const vx = Math.cos(ang) * 250;
+                            const vy = Math.sin(ang) * 250 * sq;
+                            const rvx = vx * cosR - vy * sinR;
+                            const rvy = vx * sinR + vy * cosR;
+                            const life = randRange(1.6, 2.2);
+                            const cIdx = Math.random() < 0.75 ? mainIdx : whiteIdx;
+                            this.sparks.add(x, y, rvx, rvy, life, drag, grav, randChoice([2, 3, 3, 4]), cIdx);
+                        }
+                    } else {
+                        n = 100;
+                        drag = 2.0;
+                        grav = 120.0;
+                        col = Math.random() < 0.6 ? "gold" : "champ";
+                        const mainIdx = COL_NAMES.indexOf(col);
+                        for (let i = 0; i < n; i++) {
+                            const ang = randRange(0, Math.PI * 2);
+                            const sp = randRange(90, 250);
+                            const life = randRange(2.2, 3.2);
+                            const cIdx = Math.random() < 0.75 ? mainIdx : whiteIdx;
+                            this.sparks.add(x, y, Math.cos(ang) * sp, Math.sin(ang) * sp, life, drag, grav, randChoice([2, 3, 3, 4]), cIdx);
+                        }
+                    }
+
+                    this.flashes.push({ x, y, a: 0.35, col });
+                }
+
+                update(dt, active) {
+                    this.dt = dt;
+                    if (active) {
+                        this.timer -= dt;
+                        if (this.timer <= 0) {
+                            this.launch();
+                            if (Math.random() < 0.35) this.launch();
+                            this.timer = randRange(0.75, 1.65);
+                        }
+                    }
+
+                    for (let i = this.rockets.length - 1; i >= 0; i--) {
+                        const r = this.rockets[i];
+                        r.y += r.vy * dt;
+                        r.vy += 260 * dt;
+                        if (r.y <= r.ty || r.vy >= -60) {
+                            this.explode(r.x, r.y, r);
+                            this.rockets.splice(i, 1);
+                        }
+                    }
+
+                    this.sparks.update(dt);
+                    for (let i = this.flashes.length - 1; i >= 0; i--) {
+                        this.flashes[i].a -= dt * 1.4;
+                        if (this.flashes[i].a <= 0) {
+                            this.flashes.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx, bank, flashGlow) {
+                    if (this.rockets.length === 0 && this.sparks.items.length === 0 && this.flashes.length === 0) {
+                        this.lctx.clearRect(0, 0, this.layer.width, this.layer.height);
+                        return;
+                    }
+
+                    this.cool += this.dt;
+                    if (this.cool >= 1 / 30.0) {
+                        this.cool = 0.0;
+                        this.lctx.save();
+                        this.lctx.globalCompositeOperation = "destination-out";
+                        this.lctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+                        this.lctx.fillRect(0, 0, this.layer.width, this.layer.height);
+
+                        this.lctx.globalCompositeOperation = "lighter";
+                        for (const r of this.rockets) {
+                            const rx = Math.round(r.x * 0.5);
+                            const ry = Math.round(r.y * 0.5);
+                            if (rx >= 0 && rx < this.layer.width && ry >= 0 && ry < this.layer.height) {
+                                const spr = bank.get(r.col, 2, 12);
+                                const hr = spr.width >> 1;
+                                this.lctx.drawImage(spr, rx - hr, ry - hr);
+                            }
+                        }
+                        this.sparks.draw(this.lctx, bank, 0.5);
+                        this.lctx.restore();
+                    }
+
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(this.layer, 0, 0, W, 640);
+                    ctx.restore();
+
+                    for (const f of this.flashes) {
+                        flashGlow.add(ctx, f.x, f.y, f.a * 0.65);
+                    }
+                }
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Layered Flickering Candle Flame Renderer
+            // ----------------------------------------------------------------------------------
+            function drawFlame(ctx, x, y, t, ph, wind, litK, glow) {
+                if (litK <= 0.01) return;
+                const flick = 0.92 + 0.08 * Math.sin(t * 17.0 + ph) + 0.04 * Math.cos(t * 29.0 + ph * 2.1);
+                const lean = wind * 22.0 + Math.sin(t * 9.0 + ph) * (2.5 + wind * 8.0);
+                const h = 26.0 * litK * flick * (1.0 - wind * 0.25);
+                const w = 8.5 * litK * (1.0 + wind * 0.15);
+
+                glow.add(ctx, x + lean * 0.4, y - h * 0.45, litK * flick * 0.9);
+
+                const steps = 12;
+                const outerL = [], outerR = [];
+                const innerL = [], innerR = [];
+
+                for (let i = 0; i <= steps; i++) {
+                    const u = i / steps;
+                    const py = y - u * h;
+                    const bend = lean * Math.pow(u, 1.45);
+                    const px = x + bend;
+                    const hw = w * Math.pow(Math.sin(Math.PI * u), 0.72) * (1.0 - 0.25 * u);
+                    outerL.push([px - hw, py]);
+                    outerR.push([px + hw, py]);
+
+                    const ihw = hw * 0.52;
+                    const iy = y - u * (h * 0.65);
+                    const ix = x + lean * Math.pow(u * 0.65, 1.45);
+                    innerL.push([ix - ihw, iy]);
+                    innerR.push([ix + ihw, iy]);
+                }
+
+                ctx.save();
+                ctx.beginPath();
+                outerL.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+                for (let i = outerR.length - 1; i >= 0; i--) {
+                    ctx.lineTo(outerR[i][0], outerR[i][1]);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "rgb(255, 165, 55)";
+                ctx.fill();
+
+                ctx.beginPath();
+                innerL.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+                for (let i = innerR.length - 1; i >= 0; i--) {
+                    ctx.lineTo(innerR[i][0], innerR[i][1]);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "rgb(255, 246, 200)";
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Optional Web Audio API Microphone Blow Detector
+            // ----------------------------------------------------------------------------------
+            class MicBlowDetector {
+                constructor() {
+                    this.active = false;
+                    this.stream = null;
+                    this.audioCtx = null;
+                    this.analyser = null;
+                    this.dataArray = null;
+                    this.blowStrength = 0;
+                }
+
+                async toggle() {
+                    if (this.active) {
+                        this.stop();
+                        return false;
+                    }
+                    try {
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                            showToast("Microphone access is unavailable in this browser.");
+                            return false;
+                        }
+                        this.stream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false,
+                            },
+                        });
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        this.audioCtx = new AudioCtx();
+                        const src = this.audioCtx.createMediaStreamSource(this.stream);
+                        this.analyser = this.audioCtx.createAnalyser();
+                        this.analyser.fftSize = 256;
+                        this.analyser.smoothingTimeConstant = 0.4;
+                        src.connect(this.analyser);
+                        this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                        this.active = true;
+                        showToast("Mic Blow enabled — blow gently toward your mic to extinguish the candles!");
+                        return true;
+                    } catch (err) {
+                        showToast("Microphone permission denied or unavailable.");
+                        return false;
+                    }
+                }
+
+                stop() {
+                    this.active = false;
+                    this.blowStrength = 0;
+                    if (this.stream) {
+                        this.stream.getTracks().forEach((t) => t.stop());
+                        this.stream = null;
+                    }
+                    if (this.audioCtx) {
+                        this.audioCtx.close().catch(() => { });
+                        this.audioCtx = null;
+                    }
+                }
+
+                sample() {
+                    if (!this.active || !this.analyser) return 0;
+                    this.analyser.getByteFrequencyData(this.dataArray);
+                    let lowSum = 0;
+                    const bins = Math.min(18, this.dataArray.length);
+                    for (let i = 1; i < bins; i++) {
+                        lowSum += this.dataArray[i];
+                    }
+                    const avg = lowSum / (bins - 1) / 255;
+                    this.blowStrength = clamp((avg - 0.24) * 2.6, 0, 1);
+                    return this.blowStrength;
+                }
+            }
+
+            // ----------------------------------------------------------------------------------
+            // Main Application Setup & Loop
+            // ----------------------------------------------------------------------------------
+            const bgCanvas = document.getElementById("desktop-bg");
+            const desktopSky = new DesktopAmbientSky(bgCanvas);
+
+            const canvas = document.getElementById("stage");
+            const ctx = canvas.getContext("2d");
+
+            function resizeAll() {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                desktopSky.resize(vw, vh);
+
+                const aspect = BASE_W / H;
+                W = vw / vh > aspect ? Math.round(H * (vw / vh)) : BASE_W;
+                if (canvas.width !== W) canvas.width = W;
+                if (canvas.height !== H) canvas.height = H;
+
+                let dispW, dispH;
+                if (vw / vh > aspect) {
+                    dispW = vw;
+                    dispH = vh;
+                } else {
+                    dispW = vw;
+                    dispH = Math.floor(vw / aspect);
+                }
+                canvas.style.width = `${dispW}px`;
+                canvas.style.height = `${dispH}px`;
+            }
+            window.addEventListener("resize", resizeAll);
+            resizeAll();
+
+            // Candle coordinates relative to cake surface
+            const candleDefs = [
+                [-86, 232, 0],
+                [-52, 224, 1],
+                [-20, 219, 2],
+                [16, 219, 0],
+                [50, 224, 2],
+                [84, 232, 1],
+                [-36, 246, 1],
+                [0, 250, 0],
+                [36, 246, 2],
+            ];
+            const candlePos = candleDefs.map(([dx, dy]) => [280 + dx, dy]);
+            const candleKinds = candleDefs.map(([, , k]) => k);
+
+            // Pre-build static procedural artwork
+            const cakeSurf = buildCake(candlePos);
+            const candleSurfs = [makeCandle(0), makeCandle(1), makeCandle(2)];
+            const beam = makeBeam();
+
+            const bank = new SparkBank();
+            const candleGlow = new Glow(70, 70, [255, 195, 95], 2.2);
+            const roomGlow = new Glow(260, 220, [255, 190, 90], 2.4);
+            const flashGlow = new Glow(220, 220, [255, 220, 150], 2.0);
+
+            const motes = new Motes(95);
+            const sparks = new Sparks();
+            const gather = new Gather();
+            const windFx = new WindFX();
+            const smoke = new Smoke();
+            const confetti = new Confetti();
+            const fireworks = new Fireworks();
+            const micDetector = new MicBlowDetector();
+
+            // Pre-rendered metallic gold letter lines
+            const titleLine1 = new LetterLine("MAKE A WISH", 54, 6);
+            const titleLine2 = new LetterLine("HAPPY BIRTHDAY", 52, 5);
+            let nameLine = recipientName ? new LetterLine(recipientName, 44, 5) : null;
+
+            function setRecipientName(newName) {
+                recipientName = newName.trim().slice(0, 24).toUpperCase();
+                nameLine = recipientName ? new LetterLine(recipientName, 44, 5) : null;
+                try {
+                    const url = new URL(window.location.href);
+                    if (recipientName) {
+                        url.searchParams.set("name", recipientName);
+                    } else {
+                        url.searchParams.delete("name");
+                    }
+                    window.history.replaceState({}, "", url);
+                } catch (_) {
+                    // Ignore history errors in sandboxed iframes
+                }
+            }
+
+            function createInitialState() {
+                return {
+                    state: "intro", // intro -> reveal -> wish -> blown -> celebration
+                    t: 0.0,
+                    stT: 0.0,
+                    celebTime: 0.0,
+                    redirectTriggered: false,
+                    wind: 0.0,
+                    wishPower: 0.0,
+                    lit: Array(N_CANDLES).fill(1.0),
+                    phases: Array.from({ length: N_CANDLES }, () => randRange(0, Math.PI * 2)),
+                    extTime: Array(N_CANDLES).fill(null),
+                    burstDone: false,
+                    confTimer: 0.0,
+                };
+            }
+
+            let st = createInitialState();
+
+            function setState(newSt) {
+                st.state = newSt;
+                st.stT = 0.0;
+                if (newSt === "reveal") {
+                    sound.playReveal();
+                } else if (newSt === "blown") {
+                    smoke.formHeart(
+                        W / 2,
+                        430,
+                        candlePos.map(([x, y]) => [cakeSceneX(x), cakeSceneY(y - 62)])
+                    );
+                } else if (newSt === "celebration") {
+                    st.celebTime = 0.0;
+                    st.redirectTriggered = false;
+                    sound.playCelebration();
+                }
+            }
+
+            function restartExperience() {
+                st = createInitialState();
+                smoke.clear();
+                confetti.clear();
+                fireworks.reset();
+                sparks.items.length = 0;
+                gather.items.length = 0;
+                windFx.items.length = 0;
+                sound.setWind(0);
+            }
+
+            function triggerBlow() {
+                if (st.state !== "wish") return;
+                const power = clamp(st.wishPower + st.wind * 0.5);
+                for (let i = 0; i < N_CANDLES; i++) {
+                    if (st.lit[i] > 0.2 && st.extTime[i] === null) {
+                        const delay = Math.max(0.0, 0.35 - power * 0.25 + randRange(-0.08, 0.14));
+                        st.extTime[i] = st.stT + delay;
+                    }
+                }
+            }
+
+            function snuffCandle(i) {
+                st.lit[i] = 0.0;
+                sound.playSnuff(i);
+                const wx = cakeSceneX(candlePos[i][0]);
+                const wy = cakeSceneY(candlePos[i][1] - 62);
+                smoke.emit(wx, wy, randInt(7, 12), 0.45, 7.0);
+
+                const nSp = 14;
+                const goldIdx = COL_NAMES.indexOf("gold");
+                for (let k = 0; k < nSp; k++) {
+                    const ang = randRange(-Math.PI * 0.85, -Math.PI * 0.15);
+                    const spd = randRange(35, 110);
+                    sparks.add(
+                        wx,
+                        wy,
+                        Math.cos(ang) * spd + st.wind * 90,
+                        Math.sin(ang) * spd,
+                        randRange(0.4, 0.9),
+                        2.2,
+                        140.0,
+                        randChoice([2, 3]),
+                        goldIdx
+                    );
+                }
+            }
+
+            // Keyboard & Pointer/Touch input
+            let spaceDown = false;
+            let pointerDown = false;
+            const nameModal = document.getElementById("name-modal");
+            const nameInput = document.getElementById("name-input");
+            const backgroundMusic = document.getElementById("background-music");
+            const backgroundMusicBtn = document.getElementById("background-music-btn");
+            let musicAutostartAttempted = false;
+
+            function updateBackgroundMusicButton(isPlaying) {
+                backgroundMusicBtn.classList.toggle("active", isPlaying);
+                backgroundMusicBtn.setAttribute("aria-pressed", String(isPlaying));
+                backgroundMusicBtn.setAttribute("aria-label", isPlaying ? "Pause background music" : "Play background music");
+                backgroundMusicBtn.querySelector("span").textContent = isPlaying ? "Music On" : "Music";
+            }
+
+            function playBackgroundMusic() {
+                backgroundMusic.play().then(() => {
+                    updateBackgroundMusicButton(true);
+                }).catch(() => {
+                    updateBackgroundMusicButton(false);
+                    showToast("Background music could not be played.");
+                });
+            }
+
+            function startBackgroundMusic() {
+                if (musicAutostartAttempted || !backgroundMusic.paused) return;
+                musicAutostartAttempted = true;
+                playBackgroundMusic();
+            }
+
+            function advanceIntro() {
+                sound.ensure();
+                if (st.state === "intro") {
+                    setState("reveal");
+                } else if (st.state === "reveal") {
+                    setState("wish");
+                }
+            }
+
+            window.addEventListener("keydown", (e) => {
+                if (nameModal.classList.contains("open")) {
+                    if (e.code === "Escape") nameModal.classList.remove("open");
+                    return;
+                }
+                startBackgroundMusic();
+                if (e.code === "Space") {
+                    e.preventDefault();
+                    sound.ensure();
+                    if (!spaceDown && st.state === "wish") {
+                        st.wind = clamp(st.wind + 0.25);
+                    }
+                    spaceDown = true;
+                } else if (e.code === "Enter") {
+                    e.preventDefault();
+                    advanceIntro();
+                } else if (e.code === "KeyR") {
+                    restartExperience();
+                }
+            });
+
+            window.addEventListener("keyup", (e) => {
+                if (e.code === "Space") {
+                    spaceDown = false;
+                }
+            });
+
+            canvas.addEventListener("pointerdown", (e) => {
+                e.preventDefault();
+                startBackgroundMusic();
+                sound.ensure();
+                if (st.state === "intro" || st.state === "reveal") {
+                    advanceIntro();
+                    return;
+                }
+                if (st.state === "wish") {
+                    pointerDown = true;
+                    st.wind = clamp(st.wind + 0.25);
+                }
+            });
+
+            window.addEventListener("pointerup", () => {
+                pointerDown = false;
+            });
+            window.addEventListener("pointercancel", () => {
+                pointerDown = false;
+            });
+
+            // HUD Buttons & Modal Events
+            const nameBtn = document.getElementById("name-btn");
+            const nameCancel = document.getElementById("name-cancel");
+            const nameSave = document.getElementById("name-save");
+            const micBtn = document.getElementById("mic-btn");
+            const micLabel = document.getElementById("mic-label");
+            const micMeter = document.getElementById("mic-meter");
+            const soundBtn = document.getElementById("sound-btn");
+            const soundIconOn = document.getElementById("sound-icon-on");
+            const soundIconOff = document.getElementById("sound-icon-off");
+            const restartBtn = document.getElementById("restart-btn");
+
+            backgroundMusicBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                musicAutostartAttempted = true;
+                if (backgroundMusic.paused) {
+                    playBackgroundMusic();
+                } else {
+                    backgroundMusic.pause();
+                    updateBackgroundMusicButton(false);
+                }
+            });
+
+            nameBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                nameInput.value = recipientName;
+                nameModal.classList.add("open");
+                setTimeout(() => nameInput.focus(), 50);
+            });
+
+            nameCancel.addEventListener("click", () => {
+                nameModal.classList.remove("open");
+            });
+
+            nameSave.addEventListener("click", () => {
+                setRecipientName(nameInput.value);
+                nameModal.classList.remove("open");
+                showToast(recipientName ? `Personalized for ${recipientName}` : "Recipient name cleared");
+            });
+
+            nameInput.addEventListener("keydown", (e) => {
+                if (e.code === "Enter") {
+                    e.preventDefault();
+                    nameSave.click();
+                }
+            });
+
+            micBtn.addEventListener("click", async (e) => {
+                e.stopPropagation();
+                sound.ensure();
+                const isOn = await micDetector.toggle();
+                micBtn.classList.toggle("active", isOn);
+                micLabel.textContent = isOn ? "Listening" : "Mic Blow";
+            });
+
+            soundBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOn = sound.toggle();
+                soundBtn.classList.toggle("active", isOn);
+                soundIconOn.style.display = isOn ? "block" : "none";
+                soundIconOff.style.display = isOn ? "none" : "block";
+            });
+
+            restartBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                restartExperience();
+            });
+
+            // ----------------------------------------------------------------------------------
+            // Animation & Render Loop
+            // ----------------------------------------------------------------------------------
+            let lastTime = performance.now();
+
+            function frame(now) {
+                const dt = Math.min((now - lastTime) / 1000.0, 0.05);
+                lastTime = now;
+
+                st.t += dt;
+                st.stT += dt;
+
+                // Sample microphone if active
+                const micWind = micDetector.sample();
+                if (micDetector.active) {
+                    micMeter.style.transform = `scale(${1 + micWind * 1.4})`;
+                }
+
+                const isHolding = (spaceDown || pointerDown) && st.state === "wish";
+                const isMicBlowing = micWind > 0.28 && st.state === "wish";
+
+                if (isHolding || isMicBlowing) {
+                    const targetWind = isHolding ? 1.0 : clamp(micWind * 1.35, 0.45, 1.0);
+                    st.wind = approach(st.wind, targetWind, 2.8, dt);
+                    st.wishPower = clamp(st.wishPower + 0.45 * dt);
+
+                    const targets = candlePos.map(([x, y]) => [cakeSceneX(x), cakeSceneY(y - 58)]);
+                    gather.spawn(randPoisson(28 * dt), [W / 2, 760], 120, 380, targets);
+
+                    if (isMicBlowing && st.wind > 0.55) {
+                        triggerBlow();
+                    }
+                } else {
+                    const wasBlowing = st.wind > 0.22;
+                    st.wind = approach(st.wind, 0.0, 4.5, dt);
+                    if (wasBlowing && st.state === "wish") {
+                        triggerBlow();
+                    }
+                }
+
+                sound.setWind(st.wind);
+
+                // State machine transitions
+                const state = st.state;
+                if (state === "intro") {
+                    if (st.stT > 4.6) {
+                        setState("reveal");
+                    }
+                } else if (state === "reveal") {
+                    if (!st.burstDone && st.stT > 0.6) {
+                        st.burstDone = true;
+                        const cxS = W / 2;
+                        const cyS = cakeSceneY(310);
+                        const burstCols = [
+                            COL_NAMES.indexOf("gold"),
+                            COL_NAMES.indexOf("champ"),
+                            COL_NAMES.indexOf("white"),
+                        ];
+                        for (let i = 0; i < 75; i++) {
+                            const ang = randRange(0, Math.PI * 2);
+                            const spd = randRange(80, 320);
+                            sparks.add(
+                                cxS,
+                                cyS,
+                                Math.cos(ang) * spd,
+                                Math.sin(ang) * spd - 60,
+                                randRange(0.8, 1.6),
+                                1.8,
+                                90.0,
+                                randChoice([2, 3, 4]),
+                                randChoice(burstCols)
+                            );
+                        }
+                    }
+                    if (st.stT > 3.2) {
+                        setState("wish");
+                    }
+                } else if (state === "wish") {
+                    for (let i = 0; i < N_CANDLES; i++) {
+                        const et = st.extTime[i];
+                        if (et !== null && st.stT >= et && st.lit[i] > 0) {
+                            snuffCandle(i);
+                        }
+                    }
+                    if (st.lit.every((v) => v <= 0.01)) {
+                        setState("blown");
+                    }
+                } else if (state === "blown") {
+                    if (st.stT > 1.8) {
+                        setState("celebration");
+                        confetti.spawn(130, -220, 120);
+                    }
+                } else if (state === "celebration") {
+                    st.celebTime += dt;
+                    st.confTimer -= dt;
+                    if (st.confTimer <= 0) {
+                        confetti.spawn(24, -60, -10);
+                        st.confTimer = 0.25;
+                    }
+
+                    if (!st.redirectTriggered && st.celebTime >= CELEBRATION_REDIRECT_DELAY) {
+                        st.redirectTriggered = true;
+                        const targetUrl = resolveNextUrl();
+                        window.location.href = targetUrl;
+                    }
+                }
+
+                // Update particle systems
+                motes.update(dt, st.t, st.wind);
+                sparks.update(dt);
+                gather.update(dt);
+                windFx.update(dt, st.wind);
+                smoke.update(dt, st.wind);
+                confetti.update(dt, st.t, st.wind);
+                fireworks.update(dt, state === "celebration");
+
+                // Compute candle warmth for ambient backdrop glow
+                const avgLit = st.lit.reduce((a, b) => a + b, 0) / N_CANDLES;
+                const cakeVisibleK =
+                    state === "reveal"
+                        ? clamp(st.stT / 0.8)
+                        : state === "wish" || state === "blown" || state === "celebration"
+                            ? 1.0
+                            : 0.0;
+
+                // 1. Render full-viewport midnight sky backdrop (#desktop-bg)
+                desktopSky.render(dt, st.t, st.wind, avgLit * cakeVisibleK);
+
+                // 2. Clear central stage to transparent so there is zero rectangular box or edge
+                ctx.globalCompositeOperation = "source-over";
+                ctx.globalAlpha = 1.0;
+                ctx.clearRect(0, 0, W, H);
+
+                // Volumetric Spotlight Beam
+                let beamK = 0.0;
+                if (state === "intro") {
+                    beamK = smooth(st.stT / 1.5) * 0.55;
+                } else if (state === "reveal") {
+                    beamK = lerp(0.55, 0.9, smooth(st.stT / 1.2));
+                } else {
+                    beamK = 0.9 + 0.08 * Math.sin(st.t * 1.4);
+                }
+                if (beamK > 0.01) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    ctx.globalAlpha = clamp(beamK);
+                    ctx.drawImage(beam, W / 2 - (beam.width >> 1), 0);
+                    ctx.restore();
+                }
+
+                // Fireworks trail layer & flashes
+                fireworks.draw(ctx, bank, flashGlow);
+
+                // Stage golden motes
+                motes.draw(ctx, bank, st.t, 0.85);
+
+                // Cake & Candles
+                let cakeK = 0.0;
+                let cakeYo = 0.0;
+                if (state === "reveal") {
+                    const p = easeOutCubic(st.stT / 1.4);
+                    cakeK = clamp(st.stT / 0.8);
+                    cakeYo = (1.0 - p) * 90.0;
+                } else if (state === "wish" || state === "blown" || state === "celebration") {
+                    cakeK = 1.0;
+                }
+
+                if (cakeK > 0.01) {
+                    roomGlow.add(ctx, W / 2, cakeSceneY(260, cakeYo), avgLit * cakeK * 0.65);
+
+                    ctx.save();
+                    ctx.globalAlpha = clamp(cakeK);
+                    ctx.translate(W / 2, CAKE_Y + cakeYo);
+                    ctx.scale(CAKE_SCALE, CAKE_SCALE);
+                    ctx.drawImage(cakeSurf, -CW / 2, 0);
+
+                    for (let i = 0; i < N_CANDLES; i++) {
+                        const [cxC, cyC] = candlePos[i];
+                        const kind = candleKinds[i];
+                        ctx.drawImage(candleSurfs[kind], Math.round(cxC - 280 - 9), Math.round(cyC - 65));
+                    }
+                    ctx.restore();
+
+                    // Candle flames
+                    for (let i = 0; i < N_CANDLES; i++) {
+                        const litVal = st.lit[i] * cakeK;
+                        if (litVal > 0.01) {
+                            const [cxC, cyC] = candlePos[i];
+                            const sx = cakeSceneX(cxC);
+                            const sy = cakeSceneY(cyC, cakeYo);
+                            drawFlame(ctx, sx, sy - 63, st.t, st.phases[i], st.wind, litVal, candleGlow);
+                        }
+                    }
+                }
+
+                // Foreground particles
+                gather.draw(ctx, bank);
+                windFx.draw(ctx, bank, st.wind);
+                smoke.draw(ctx);
+                sparks.draw(ctx, bank);
+                confetti.draw(ctx);
+
+                // Typography & Prompts
+                if (state === "intro") {
+                    titleLine1.draw(ctx, W / 2, 260, st.stT, 1.0, st.t);
+                    const subA = clamp((st.stT - 1.1) / 1.0);
+                    drawSpacedText(ctx, "Close your eyes and hold SPACE or Touch", W / 2, 340, 22, CHAMPAGNE, 1, subA, true);
+
+                    const prA = clamp((st.stT - 1.8) / 1.0) * (0.65 + 0.35 * Math.sin(st.t * 3.0));
+                    drawSpacedText(ctx, "PRESS ENTER OR TAP TO BEGIN", W / 2, 990, 20, IVORY, 2, prA, false);
+                } else if (state === "wish") {
+                    const hintText =
+                        isHolding || st.wind > 0.12
+                            ? "RELEASE TO BLOW OUT THE CANDLES"
+                            : "HOLD SPACE, TOUCH & HOLD, OR BLOW INTO MIC";
+                    const hintCol = isHolding || st.wind > 0.12 ? IVORY : CHAMPAGNE;
+                    const hAlpha = 0.7 + 0.3 * Math.sin(st.t * 3.2);
+                    drawSpacedText(ctx, hintText, W / 2, 990, 19, hintCol, 1.5, hAlpha, false);
+
+                    if (st.wishPower > 0.02) {
+                        const bw = 260;
+                        const bh = 6;
+                        const bx0 = W / 2 - bw / 2;
+                        const by0 = 1030;
+                        ctx.save();
+                        ctx.fillStyle = "rgba(45, 55, 90, 0.75)";
+                        ctx.beginPath();
+                        ctx.roundRect(bx0, by0, bw, bh, 3);
+                        ctx.fill();
+
+                        const fillW = bw * clamp(st.wishPower);
+                        if (fillW > 0) {
+                            ctx.fillStyle = rgbStr(CHAMPAGNE);
+                            ctx.beginPath();
+                            ctx.roundRect(bx0, by0, fillW, bh, 3);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                } else if (state === "blown" || state === "celebration") {
+                    titleLine2.draw(ctx, W / 2, nameLine ? 120 : 145, st.stT, 1.0, st.t);
+                    if (nameLine) {
+                        nameLine.draw(ctx, W / 2, 182, Math.max(0, st.stT - 0.35), 1.0, st.t);
+                    }
+
+                    const wishY = nameLine ? 242 : 215;
+                    const wA = clamp((st.stT - 0.8) / 1.0);
+                    drawSpacedText(ctx, "May all your wishes come true", W / 2, wishY, 34, CHAMPAGNE, 1, wA, true);
+                    const heartWishAlpha =
+                        smoke.heartTime === null ? 0 : clamp((smoke.heartTime - 1.0) / 0.6);
+                    drawSpacedText(ctx, "Love You", W / 2, 330, 24, CHAMPAGNE, 2, heartWishAlpha, true);
+
+                    if (state === "celebration") {
+                        const rem = Math.max(0.1, CELEBRATION_REDIRECT_DELAY - st.celebTime);
+                        const secLabel = rem.toFixed(1);
+                        const cdAlpha = clamp(st.stT / 0.6) * (0.78 + 0.22 * Math.sin(st.t * 3.0));
+                        drawSpacedText(
+                            ctx,
+                            `Opening next page in ${secLabel}s...`,
+                            W / 2,
+                            990,
+                            20,
+                            CHAMPAGNE,
+                            1.5,
+                            cdAlpha,
+                            true
+                        );
+
+                        const rA = clamp((st.stT - 0.9) / 0.9) * (0.65 + 0.35 * Math.sin(st.t * 2.8));
+                        drawSpacedText(ctx, "PRESS R TO RESTART & CANCEL", W / 2, 1028, 17, IVORY, 2, rA, false);
+                    }
+                }
+
+                requestAnimationFrame(frame);
+            }
+
+            requestAnimationFrame(frame);
+        })();
+    </script>
+</body>
+
+</html>
